@@ -41,12 +41,14 @@ Useful: `npm run typecheck`.
 4. **Authentication -> URL Configuration**: set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs. (Add your Vercel URLs here later.)
 5. For quick testing you can turn off **Confirm email** under Authentication -> Providers -> Email.
 
+Sign-up stores first and last name in Supabase Auth user metadata (`first_name` and `last_name`); no profile table migration is needed.
+
 The anon key is safe in the browser only because RLS is on. Never use the `service_role` key in this app.
 
 ## 3. Gemini
 
 1. Create a key in Google AI Studio.
-2. Put it in `.env.local` as `GEMINI_API_KEY`. Optionally set `GEMINI_MODEL` (default `gemini-2.5-flash`).
+2. Put it in `.env.local` as `GEMINI_API_KEY`. Optionally set `GEMINI_MODEL` (default `gemini-3.5-flash-lite`).
 3. The key is read only in server code (`src/lib/ai/gemini.ts`, reached from the API route). It never has a `NEXT_PUBLIC_` prefix.
 
 ## 4. Push to GitHub
@@ -63,7 +65,7 @@ git push -u origin main
 ## 5. Deploy to Vercel
 
 1. vercel.com -> **Add New -> Project** -> import the GitHub repo (framework auto-detected as Next.js).
-2. **Environment Variables** (Production and Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` (optional), `AI_PROVIDER=gemini`.
+2. **Environment Variables** (Production and Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite` (optional), `AI_PROVIDER=gemini`.
 3. Deploy, then add `https://<your-app>.vercel.app` and `https://<your-app>.vercel.app/auth/callback` to Supabase Redirect URLs, and set Site URL to the production URL.
 4. Vercel caps request bodies at 4.5 MB, so uploads are limited to 4 MB per file and about 4 MB in total. The AI route has `maxDuration = 60` (check your Vercel plan's limit).
 

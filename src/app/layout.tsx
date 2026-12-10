@@ -10,6 +10,7 @@ const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variabl
 export const metadata: Metadata = {
   title: 'Architect+',
   description: 'Design, inspect, animate and export AWS, Azure and hybrid cloud architecture diagrams.',
+  icons: { icon: '/architect-plus-logo.jpeg' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

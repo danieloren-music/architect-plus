@@ -12,7 +12,7 @@ export class GeminiDiagramProvider implements AiDiagramProvider {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new DiagramGenerationError('The AI service is not configured (missing GEMINI_API_KEY).');
     this.ai = new GoogleGenAI({ apiKey });
-    this.model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    this.model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   }
 
   async generate(input: GenerateInput): Promise<GenerateResult> {
@@ -44,7 +44,16 @@ export class GeminiDiagramProvider implements AiDiagramProvider {
         return parseModelJson(text);
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e);
-        if (!text) throw new DiagramGenerationError('The AI service did not respond. Try again in a moment.');
+        if (!text) {
+          const apiKey = process.env.GEMINI_API_KEY;
+          console.error('Gemini request failed', {
+            model: this.model,
+            error: apiKey ? lastError.split(apiKey).join('[redacted]') : lastError,
+          });
+          throw new DiagramGenerationError(
+            'Gemini did not return a response. Check GEMINI_API_KEY, GEMINI_MODEL, and your Google AI Studio quota; see the server logs for the provider error.',
+          );
+        }
         contents.push(
           { role: 'model', parts: [{ text }] },
           { role: 'user', parts: [{ text: `That JSON failed validation: ${lastError.slice(0, 600)}. Return the corrected JSON object only.` }] },
