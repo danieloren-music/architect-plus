@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-mist font-sans text-ink antialiased; }
+:focus-visible { outline: 2px solid #2347C5; outline-offset: 2px; }
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply border-cobalt bg-cobalt text-white hover:bg-cobalt-dark; }
+  .btn-danger { @apply border-red-200 text-red-700 hover:bg-red-50; }
+  .btn-ghost { @apply border-transparent bg-transparent hover:bg-slate-100; }
+  .input { @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-faint; }
+  .label { @apply mb-1 block text-sm font-medium text-ink; }
+}
+
+/* Canvas */
+.react-flow { --xy-background-color: #F8FAFC; }
+.react-flow__handle { width: 9px !important; height: 9px !important; background: #2347C5 !important; border: 2px solid #fff !important; opacity: 0; transition: opacity .12s; }
+.react-flow__node:hover .react-flow__handle, .react-flow__node.selected .react-flow__handle, .react-flow.connecting .react-flow__handle { opacity: 1; }
+.react-flow__edge.selected .react-flow__edge-path { stroke: #2347C5 !important; }
+.react-flow__node-group { background: transparent !important; border: 0 !important; padding: 0 !important; }
+@keyframes edge-dash { to { stroke-dashoffset: -12; } }
+.edge-dash { animation-name: edge-dash; animation-timing-function: linear; animation-iteration-count: infinite; }

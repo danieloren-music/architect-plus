@@ -1,0 +1,61 @@
+'use client';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { toast } from 'sonner';
+import { Logo } from '@/components/shell/Logo';
+import { createClient } from '@/lib/supabase/client';
+
+function LoginForm() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const next = params.get('next');
+  const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const supabase = createClient();
+    if (mode === 'signin') {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setBusy(false);
+      if (error) return toast.error(error.message);
+      router.replace(dest);
+      router.refresh();
+    } else {
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback` } });
+      setBusy(false);
+      if (error) return toast.error(error.message);
+      if (data.session) { router.replace(dest); router.refresh(); }
+      else toast.success('Account created. Check your email to confirm it, then sign in.');
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-line bg-white p-7 shadow-sm">
+      <Logo size={26} />
+      <h1 className="mt-6 text-xl font-semibold">{mode === 'signin' ? 'Sign in to your workspace' : 'Create your account'}</h1>
+      <p className="mt-1 text-sm text-muted">Design AWS, Azure and hybrid architectures, then export them for review.</p>
+      {params.get('error') && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">That confirmation link expired. Sign in or request a new one.</p>}
+      <div className="mt-5 space-y-3">
+        <div><label className="label" htmlFor="email">Email</label><input id="email" type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div><label className="label" htmlFor="password">Password</label><input id="password" type="password" required minLength={8} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} className="input" value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+      </div>
+      <button className="btn btn-primary mt-5 w-full" disabled={busy}>{busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
+      <button type="button" className="mt-3 w-full text-center text-sm text-cobalt hover:underline" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}>
+        {mode === 'signin' ? 'New here? Create an account' : 'Already have an account? Sign in'}
+      </button>
+    </form>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <main className="grid min-h-screen place-items-center px-4">
+      <Suspense><LoginForm /></Suspense>
+    </main>
+  );
+}
