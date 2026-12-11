@@ -22,3 +22,5 @@ body { @apply bg-mist font-sans text-ink antialiased; }
 .react-flow__node-group { background: transparent !important; border: 0 !important; padding: 0 !important; }
 @keyframes edge-dash { to { stroke-dashoffset: -12; } }
 .edge-dash { animation-name: edge-dash; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes diagram-enter { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.diagram-node-enter { animation: diagram-enter .22s ease-out both; }

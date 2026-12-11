@@ -1,6 +1,6 @@
 import type { GroupType } from './diagram/schema';
 
-export type Provider = 'aws' | 'azure' | 'generic' | 'onprem';
+export type Provider = 'aws' | 'azure' | 'gcp' | 'generic' | 'onprem';
 export type Category = 'compute' | 'storage' | 'database' | 'network' | 'security' | 'identity' | 'integration' | 'ai' | 'monitoring' | 'external';
 export interface ServiceDef { key: string; label: string; provider: Provider; category: Category }
 
@@ -39,6 +39,22 @@ export const SERVICES: ServiceDef[] = [
   s('azure', 'azure-eventgrid', 'Event Grid', 'integration'), s('azure', 'azure-logicapps', 'Logic Apps', 'integration'),
   s('azure', 'azure-openai', 'Azure OpenAI', 'ai'), s('azure', 'azure-ml', 'Machine Learning', 'ai'),
   s('azure', 'azure-monitor', 'Azure Monitor', 'monitoring'), s('azure', 'azure-appinsights', 'Application Insights', 'monitoring'),
+  // Google Cloud
+  s('gcp', 'gcp-compute-engine', 'Compute Engine', 'compute'), s('gcp', 'gcp-cloud-functions', 'Cloud Functions', 'compute'),
+  s('gcp', 'gcp-cloud-run', 'Cloud Run', 'compute'), s('gcp', 'gcp-gke', 'Google Kubernetes Engine', 'compute'),
+  s('gcp', 'gcp-app-engine', 'App Engine', 'compute'),
+  s('gcp', 'gcp-cloud-storage', 'Cloud Storage', 'storage'), s('gcp', 'gcp-persistent-disk', 'Persistent Disk', 'storage'),
+  s('gcp', 'gcp-cloud-sql', 'Cloud SQL', 'database'), s('gcp', 'gcp-firestore', 'Firestore', 'database'),
+  s('gcp', 'gcp-bigquery', 'BigQuery', 'database'), s('gcp', 'gcp-memorystore', 'Memorystore', 'database'),
+  s('gcp', 'gcp-vpc', 'VPC Network', 'network'), s('gcp', 'gcp-cloud-load-balancing', 'Cloud Load Balancing', 'network'),
+  s('gcp', 'gcp-cloud-cdn', 'Cloud CDN', 'network'), s('gcp', 'gcp-cloud-dns', 'Cloud DNS', 'network'),
+  s('gcp', 'gcp-cloud-interconnect', 'Cloud Interconnect', 'network'), s('gcp', 'gcp-cloud-vpn', 'Cloud VPN', 'network'),
+  s('gcp', 'gcp-cloud-armor', 'Cloud Armor', 'security'), s('gcp', 'gcp-cloud-kms', 'Cloud KMS', 'security'),
+  s('gcp', 'gcp-secret-manager', 'Secret Manager', 'security'), s('gcp', 'gcp-iam', 'Cloud IAM', 'identity'),
+  s('gcp', 'gcp-pubsub', 'Pub/Sub', 'integration'), s('gcp', 'gcp-eventarc', 'Eventarc', 'integration'),
+  s('gcp', 'gcp-workflows', 'Workflows', 'integration'), s('gcp', 'gcp-dataflow', 'Dataflow', 'integration'),
+  s('gcp', 'gcp-vertex-ai', 'Vertex AI', 'ai'), s('gcp', 'gcp-cloud-monitoring', 'Cloud Monitoring', 'monitoring'),
+  s('gcp', 'gcp-cloud-logging', 'Cloud Logging', 'monitoring'),
   // General / on-prem
   s('generic', 'gen-users', 'Users', 'external'), s('generic', 'gen-internet', 'Internet', 'external'), s('generic', 'gen-client', 'Client app', 'external'),
   s('generic', 'gen-thirdparty', 'Third-party API', 'external'), s('generic', 'gen-saas', 'SaaS service', 'external'),
@@ -54,13 +70,14 @@ const BY_KEY = new Map(SERVICES.map((x) => [x.key, x]));
 export function getService(kind: string): ServiceDef {
   const hit = BY_KEY.get(kind);
   if (hit) return hit;
-  const provider: Provider = kind.startsWith('aws-') ? 'aws' : kind.startsWith('azure-') ? 'azure' : kind.startsWith('onprem-') ? 'onprem' : 'generic';
-  return { key: kind, label: kind.replace(/^(aws|azure|onprem|gen)-/, '').replace(/-/g, ' '), provider, category: 'compute' };
+  const provider: Provider = kind.startsWith('aws-') ? 'aws' : kind.startsWith('azure-') ? 'azure' : kind.startsWith('gcp-') ? 'gcp' : kind.startsWith('onprem-') ? 'onprem' : 'generic';
+  return { key: kind, label: kind.replace(/^(aws|azure|gcp|onprem|gen)-/, '').replace(/-/g, ' '), provider, category: 'compute' };
 }
 
 export const PROVIDER_STYLE: Record<Provider, { label: string; fg: string; bg: string }> = {
   aws: { label: 'AWS', fg: '#B45309', bg: '#FEF3C7' },
   azure: { label: 'Azure', fg: '#0B5CAD', bg: '#DBEAFE' },
+  gcp: { label: 'Google Cloud', fg: '#4285F4', bg: '#E8F0FE' },
   generic: { label: 'General', fg: '#334155', bg: '#E2E8F0' },
   onprem: { label: 'On-prem', fg: '#0F766E', bg: '#CCFBF1' },
 };

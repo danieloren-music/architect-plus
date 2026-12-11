@@ -4,7 +4,6 @@ import {
   addEdge, useEdgesState, useNodesState, useReactFlow, useViewport, type Connection, type Edge, type Node,
 } from '@xyflow/react';
 import { ArrowLeft, Bot, ChevronDown, Download, LayoutGrid, Loader2, Maximize, PanelRight, Shapes, SlidersHorizontal, Zap } from 'lucide-react';
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/shell/Logo';
@@ -25,6 +24,48 @@ const nodeTypes = { cloud: CloudNode, group: GroupNode };
 const edgeTypes = { flow: FlowEdge };
 const uid = () => crypto.randomUUID().slice(0, 8);
 
+function completeObjects(text: string, key: 'groups' | 'nodes' | 'edges'): unknown[] {
+  const match = new RegExp(`"${key}"\\s*:\\s*\\[`).exec(text);
+  if (!match) return [];
+  const items: unknown[] = [];
+  let i = match.index + match[0].length;
+  while (i < text.length) {
+    while (i < text.length && /[\s,]/.test(text[i])) i++;
+    if (text[i] !== '{') break;
+    const start = i;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (; i < text.length; i++) {
+      const char = text[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === '\\') escaped = true;
+        else if (char === '"') inString = false;
+      } else if (char === '"') inString = true;
+      else if (char === '{') depth++;
+      else if (char === '}' && --depth === 0) {
+        try { items.push(JSON.parse(text.slice(start, i + 1))); } catch { return items; }
+        i++;
+        break;
+      }
+    }
+    if (depth !== 0) break;
+  }
+  return items;
+}
+
+function partialDiagram(text: string) {
+  const parsed = diagramSchema.safeParse({
+    groups: completeObjects(text, 'groups'),
+    nodes: completeObjects(text, 'nodes'),
+    edges: completeObjects(text, 'edges'),
+    notes: [],
+    assumptions: [],
+  });
+  return parsed.success ? normalizeDiagram(parsed.data) : null;
+}
+
 interface Props { diagram: DiagramRow; project: { id: string; name: string; cloud_focus: CloudFocus } }
 
 export function DiagramEditor(props: Props) {
@@ -35,6 +76,7 @@ function Editor({ diagram, project }: Props) {
   const rf = useReactFlow();
   const supabase = useMemo(() => createClient(), []);
   const wrapper = useRef<HTMLDivElement>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const initial = useMemo(() => {
     const parsed = diagramSchema.safeParse(diagram.data);
@@ -71,15 +113,45 @@ function Editor({ diagram, project }: Props) {
     if (body === lastSaved.current) return;
     setSaveState('saving');
     const t = setTimeout(async () => {
+      saveTimer.current = null;
       const parsed = JSON.parse(body);
       const { error } = await supabase.from('diagrams').update({ title: parsed.title.trim() || 'Untitled architecture', data: parsed.data, chat: parsed.chat }).eq('id', diagram.id);
       if (error) { setSaveState('error'); toast.error('Changes could not be saved. We will retry on your next edit.'); }
       else { lastSaved.current = body; setSaveState('saved'); }
     }, 1200);
-    return () => clearTimeout(t);
+    saveTimer.current = t;
+    return () => {
+      clearTimeout(t);
+      if (saveTimer.current === t) saveTimer.current = null;
+    };
   }, [nodes, edges, meta, title, chat, diagram.id, supabase]);
 
   /* ---------- helpers ---------- */
+  async function saveBeforeLeaving(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    const href = e.currentTarget.href;
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const body = JSON.stringify({ title, data: fromFlow(nodes, edges, meta), chat });
+    if (body !== lastSaved.current) {
+      setSaveState('saving');
+      const parsed = JSON.parse(body);
+      const { error } = await supabase.from('diagrams')
+        .update({ title: parsed.title.trim() || 'Untitled architecture', data: parsed.data, chat: parsed.chat })
+        .eq('id', diagram.id);
+      if (error) {
+        setSaveState('error');
+        toast.error('Changes could not be saved. Stay on this page and try again.');
+        return;
+      }
+      lastSaved.current = body;
+      setSaveState('saved');
+    }
+    window.location.assign(href);
+  }
+
   const absOf = useCallback((id: string) => rf.getInternalNode(id)?.internals.positionAbsolute ?? { x: 0, y: 0 }, [rf]);
   const sizeOf = (n: Node) => ({
     w: n.measured?.width ?? n.width ?? (Number(n.style?.width) || NODE_W),
@@ -197,15 +269,96 @@ function Editor({ diagram, project }: Props) {
 
     try {
       const res = await fetch('/api/ai/generate', { method: 'POST', body: fd });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error ?? 'The request failed.');
-      const parsed = diagramSchema.parse(json.diagram);
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error ?? 'The request failed.');
+      }
+      if (!res.body) throw new Error('The response stream was unavailable. Try again.');
+
+      let modelText = '';
+      let pendingText = '';
+      let lastPreview = '';
+      let lastPreviewAt = 0;
+      let previewFitted = false;
+      const outcome: { value: { reply: string; diagram: unknown; warnings?: string[] } | null } = { value: null };
+      const publishPreview = (force = false) => {
+        const now = Date.now();
+        if (!force && now - lastPreviewAt < 100) return;
+        const partial = partialDiagram(pendingText);
+        if (!partial) return;
+        const signature = JSON.stringify(partial);
+        if (signature === lastPreview) return;
+        lastPreview = signature;
+        lastPreviewAt = now;
+        const merge = <T extends { id: string }>(before: T[], updates: T[]) => {
+          const byId = new Map(before.map((item) => [item.id, item]));
+          updates.forEach((item) => byId.set(item.id, item));
+          return [...byId.values()];
+        };
+        const draft = normalizeDiagram({
+          ...partial,
+          groups: merge(current.groups, partial.groups),
+          nodes: merge(current.nodes, partial.nodes),
+          edges: merge(current.edges, partial.edges),
+          notes: current.notes,
+          assumptions: current.assumptions,
+        });
+        const flow = toFlow(mergeOrLayout(draft, current));
+        setNodes(flow.nodes);
+        setEdges(flow.edges);
+        if (!previewFitted && !current.nodes.length && flow.nodes.some((node) => node.type === 'cloud')) {
+          previewFitted = true;
+          setTimeout(() => rf.fitView({ padding: 0.15, duration: 250 }), 50);
+        }
+      };
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      const readEvents = (input: string) => {
+        buffer += input;
+        const events: string[] = [];
+        let boundary = buffer.indexOf('\n\n');
+        while (boundary >= 0) {
+          events.push(buffer.slice(0, boundary));
+          buffer = buffer.slice(boundary + 2);
+          boundary = buffer.indexOf('\n\n');
+        }
+        for (const eventText of events) {
+          const dataLine = eventText.split('\n').find((line) => line.startsWith('data:'));
+          if (!dataLine) continue;
+          const event = JSON.parse(dataLine.slice(5).trim()) as {
+            type: 'chunk' | 'done' | 'error';
+            text?: string;
+            error?: string;
+            reply?: string;
+            diagram?: unknown;
+            warnings?: string[];
+          };
+          if (event.type === 'chunk' && event.text) {
+            modelText += event.text;
+            pendingText = modelText;
+            publishPreview();
+          } else if (event.type === 'done') outcome.value = event as { reply: string; diagram: unknown; warnings?: string[] };
+          else if (event.type === 'error') throw new Error(event.error ?? 'The request failed.');
+        }
+      };
+      while (true) {
+        const { value, done } = await reader.read();
+        readEvents(decoder.decode(value, { stream: !done }));
+        if (done) break;
+      }
+      if (!outcome.value) throw new Error('The response ended before the diagram was complete. Try again.');
+      publishPreview(true);
+
+      const result = outcome.value;
+      const parsed = diagramSchema.parse(result.diagram);
       const next = mergeOrLayout(normalizeDiagram(parsed), current);
       const f = toFlow(next);
       setNodes(f.nodes); setEdges(f.edges);
       setMeta({ notes: next.notes, assumptions: next.assumptions });
-      setChat((c) => [...c, { id: uid(), role: 'assistant', content: String(json.reply), notes: next.notes, assumptions: next.assumptions, ts: Date.now() }]);
-      (json.warnings as string[] | undefined)?.forEach((w) => toast.warning(w));
+      setChat((c) => [...c, { id: uid(), role: 'assistant', content: result.reply, notes: next.notes, assumptions: next.assumptions, ts: Date.now() }]);
+      result.warnings?.forEach((w) => toast.warning(w));
       setTimeout(() => rf.fitView({ padding: 0.15, duration: 400 }), 60);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'The request failed.';
@@ -222,8 +375,8 @@ function Editor({ diagram, project }: Props) {
     setExporting(kind);
     try {
       const bounds = rf.getNodesBounds(rf.getNodes());
-      if (kind === 'png') await downloadPng(bounds, title);
-      else await downloadPdf(bounds, title, project.name);
+      if (kind === 'png') await downloadPng(bounds, title, motionOn);
+      else await downloadPdf(bounds, title, project.name, motionOn);
     } catch {
       toast.error('Export failed. Try again, or reduce the diagram size.');
     } finally {
@@ -245,7 +398,7 @@ function Editor({ diagram, project }: Props) {
   return (
     <div className="flex h-screen flex-col bg-white">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4">
-        <Link href={`/projects/${project.id}`} className="btn btn-ghost !p-1.5" aria-label="Back to project"><ArrowLeft size={18} /></Link>
+        <a href={`/projects/${project.id}`} onClick={saveBeforeLeaving} className="btn btn-ghost !p-1.5" aria-label="Back to project"><ArrowLeft size={18} /></a>
         <span className="hidden md:block"><Logo size={18} /></span>
         <input className="w-64 max-w-[30vw] rounded-md border border-transparent px-2 py-1 text-sm font-semibold hover:border-line focus:border-cobalt" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} aria-label="Architecture title" />
         <span className="text-xs text-muted" aria-live="polite">{saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved' : 'Saved'}</span>
@@ -275,7 +428,7 @@ function Editor({ diagram, project }: Props) {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <div ref={wrapper} className="relative min-w-0 flex-1" onDrop={onDrop} onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}>
           <MotionContext.Provider value={motion}>
             <ReactFlow
@@ -317,7 +470,7 @@ function Editor({ diagram, project }: Props) {
         </div>
 
         {rightOpen && (
-          <aside className="hidden w-[380px] shrink-0 flex-col border-l border-line bg-white lg:flex">
+          <aside className="absolute inset-y-0 right-0 z-20 flex w-[min(90vw,380px)] shrink-0 flex-col border-l border-line bg-white shadow-xl lg:static lg:z-auto lg:w-[380px] lg:shadow-none">
             <div className="flex border-b border-line">{rightTab('assistant', Bot, 'Assistant')}{rightTab('properties', SlidersHorizontal, 'Properties')}</div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {right === 'assistant'

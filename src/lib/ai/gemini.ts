@@ -15,7 +15,7 @@ export class GeminiDiagramProvider implements AiDiagramProvider {
     this.model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   }
 
-  async generate(input: GenerateInput): Promise<GenerateResult> {
+  async generate(input: GenerateInput, onTextChunk?: (text: string) => void): Promise<GenerateResult> {
     const history: Content[] = input.history.map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: m.content }],
@@ -30,7 +30,7 @@ export class GeminiDiagramProvider implements AiDiagramProvider {
     for (let attempt = 0; attempt < 2; attempt++) {
       let text = '';
       try {
-        const res = await this.ai.models.generateContent({
+        const stream = await this.ai.models.generateContentStream({
           model: this.model,
           contents,
           config: {
@@ -40,7 +40,11 @@ export class GeminiDiagramProvider implements AiDiagramProvider {
             maxOutputTokens: 16384,
           },
         });
-        text = res.text ?? '';
+        for await (const chunk of stream) {
+          const part = chunk.text ?? '';
+          text += part;
+          if (part) onTextChunk?.(part);
+        }
         return parseModelJson(text);
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e);

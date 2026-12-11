@@ -12,7 +12,7 @@ export const maxDuration = 60;
 
 const bodySchema = z.object({
   message: z.string().trim().min(1, 'Type a message first.').max(4000, 'Message is too long.'),
-  cloudFocus: z.enum(['aws', 'azure', 'multi']).default('multi'),
+  cloudFocus: z.enum(['aws', 'azure', 'gcp', 'multi']).default('multi'),
   diagramId: z.string().uuid().optional(),
 });
 const historySchema = z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(6000) })).max(20);
@@ -59,26 +59,60 @@ export async function POST(req: Request) {
     if (files.length && !parsed.documents.length && !parsed.images.length) {
       return fail(parsed.warnings[0] ?? 'None of the attached files could be read.', 400);
     }
-    const result = await getDiagramProvider().generate({
+    const input = {
       prompt: body.data.message,
       history,
       currentDiagram,
       cloudFocus: body.data.cloudFocus,
       documents: parsed.documents,
       images: parsed.images,
-    });
+    };
 
-    if (body.data.diagramId && files.length) {
-      await supabase.from('diagram_files').insert(
-        files.filter((f) => detectFileKind(f.name, f.type)).map((f) => ({
-          diagram_id: body.data.diagramId!,
-          file_name: f.name.slice(0, 255),
-          mime_type: f.type || 'application/octet-stream',
-          size_bytes: f.size,
-        })),
-      );
-    }
-    return NextResponse.json({ reply: result.reply, diagram: result.diagram, warnings: parsed.warnings });
+    const encoder = new TextEncoder();
+    let closed = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (event: unknown) => {
+          if (!closed) controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        };
+        void (async () => {
+          try {
+            const result = await getDiagramProvider().generate(input, (text) => send({ type: 'chunk', text }));
+            if (body.data.diagramId && files.length) {
+              await supabase.from('diagram_files').insert(
+                files.filter((f) => detectFileKind(f.name, f.type)).map((f) => ({
+                  diagram_id: body.data.diagramId!,
+                  file_name: f.name.slice(0, 255),
+                  mime_type: f.type || 'application/octet-stream',
+                  size_bytes: f.size,
+                })),
+              );
+            }
+            send({ type: 'done', ...result, warnings: parsed.warnings });
+          } catch (e) {
+            if (e instanceof DiagramGenerationError) send({ type: 'error', error: e.message });
+            else {
+              console.error('AI generation failed', e);
+              send({ type: 'error', error: 'Something went wrong while generating the diagram. Try again.' });
+            }
+          } finally {
+            if (!closed) {
+              closed = true;
+              controller.close();
+            }
+          }
+        })();
+      },
+      cancel() { closed = true; },
+    });
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      },
+    });
   } catch (e) {
     if (e instanceof DiagramGenerationError) return fail(e.message, 502);
     console.error('AI generation failed', e);

@@ -31,7 +31,7 @@ export function FlowEdge(props: EdgeProps<Edge<FlowEdgeData, 'flow'>>) {
         }}
       />
       {on && (
-        <g className="edge-pulse" pointerEvents="none">
+        <g className="edge-pulse" data-direction={dir} pointerEvents="none">
           {(dir === 'both' ? ['fwd', 'rev'] : [dir === 'reverse' ? 'rev' : 'fwd']).flatMap((way) =>
             [0, 1].map((i) => (
               <circle key={`${way}-${i}`} r={4} fill={way === 'fwd' ? '#2347C5' : '#0F766E'} opacity={0.9}>

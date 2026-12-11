@@ -5,7 +5,7 @@ create table public.projects (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
   name        text not null check (char_length(name) between 1 and 120),
-  cloud_focus text not null default 'multi' check (cloud_focus in ('aws','azure','multi')),
+  cloud_focus text not null default 'multi' check (cloud_focus in ('aws','azure','gcp','multi')),
   description text not null default '' check (char_length(description) <= 1000),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()

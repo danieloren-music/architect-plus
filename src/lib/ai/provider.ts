@@ -18,7 +18,7 @@ export interface GenerateResult {
 /** Everything the UI knows about AI generation. Swap implementations without touching the canvas or chat. */
 export interface AiDiagramProvider {
   readonly name: string;
-  generate(input: GenerateInput): Promise<GenerateResult>;
+  generate(input: GenerateInput, onTextChunk?: (text: string) => void): Promise<GenerateResult>;
 }
 
 export class DiagramGenerationError extends Error {}

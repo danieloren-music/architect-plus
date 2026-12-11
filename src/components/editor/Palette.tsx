@@ -36,7 +36,7 @@ export function Palette({ onAdd }: { onAdd: (item: PaletteItem) => void }) {
       <div className="space-y-2 border-b border-line p-3">
         <div className="relative"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" /><input className="input !py-1.5 pl-8" placeholder="Search components" aria-label="Search components" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="flex gap-1 text-xs">
-          {(['all', 'aws', 'azure', 'generic', 'onprem'] as const).map((t) => (
+          {(['all', 'aws', 'azure', 'gcp', 'generic', 'onprem'] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`rounded px-2 py-1 font-medium ${tab === t ? 'bg-cobalt text-white' : 'text-muted hover:bg-slate-100'}`}>{t === 'all' ? 'All' : PROVIDER_STYLE[t].label}</button>
           ))}
         </div>

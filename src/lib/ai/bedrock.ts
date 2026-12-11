@@ -19,7 +19,7 @@ export class BedrockDiagramProvider implements AiDiagramProvider {
     if (!this.url) throw new DiagramGenerationError('The Bedrock service is not configured (missing BEDROCK_SERVICE_URL).');
   }
 
-  async generate(input: GenerateInput): Promise<GenerateResult> {
+  async generate(input: GenerateInput, onTextChunk?: (text: string) => void): Promise<GenerateResult> {
     const res = await fetch(`${this.url.replace(/\/$/, '')}/v1/diagram`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` },
@@ -29,6 +29,8 @@ export class BedrockDiagramProvider implements AiDiagramProvider {
     if (!res.ok) throw new DiagramGenerationError(`The Bedrock service returned ${res.status}.`);
     const parsed = aiResponseSchema.safeParse(await res.json());
     if (!parsed.success) throw new DiagramGenerationError('The Bedrock service returned an invalid diagram.');
-    return { reply: parsed.data.reply, diagram: normalizeDiagram(parsed.data.diagram) };
+    const result = { reply: parsed.data.reply, diagram: normalizeDiagram(parsed.data.diagram) };
+    onTextChunk?.(JSON.stringify(result));
+    return result;
   }
 }

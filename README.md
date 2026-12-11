@@ -1,16 +1,19 @@
 # Architect+
 
-Design, inspect, animate and export AWS, Azure and hybrid cloud architecture diagrams.
+Design, inspect, animate and export AWS, Azure, Google Cloud and hybrid architecture diagrams.
 Next.js (App Router) + TypeScript + Tailwind, Supabase (Auth + Postgres + RLS), Gemini behind a swappable provider layer, React Flow canvas.
 
 ## Project structure
 
 ```
 supabase/migrations/001_init.sql     tables, triggers, RLS policies
+supabase/migrations/002_gcp_cloud_focus.sql  enables Google Cloud as a project focus
 src/middleware.ts                    session refresh + route protection
 src/app/
   login/                             sign in / sign up
   dashboard/                         project list (search, filter, create, rename, delete)
+  catalog/                            searchable AWS, Azure and Google Cloud service catalog
+  templates/                          create diagrams from reference architectures
   projects/[id]/                     project view + "Create a new architecture" modal
   diagrams/[id]/                     canvas editor (manual and AI modes)
   api/ai/generate/route.ts           authenticated multipart endpoint: files + chat -> diagram JSON
@@ -19,7 +22,7 @@ src/components/shell/                app shell, modal, projects table, project v
 src/lib/ai/                          provider.ts (interface), gemini.ts, bedrock.ts, prompt.ts, index.ts (factory)
 src/lib/files/                       constraints.ts (shared limits), parse.ts (CSV, DOCX, XLSX/XLS, images)
 src/lib/diagram/                     zod schema, normalize, auto-layout, React Flow conversion, templates
-src/lib/catalog.ts                   AWS / Azure / on-prem service catalog used by palette and AI prompt
+src/lib/catalog.ts                   AWS / Azure / Google Cloud / on-prem service catalog used by palette and AI prompt
 ```
 
 ## 1. Run locally (VS Code)
@@ -37,9 +40,10 @@ Useful: `npm run typecheck`.
 
 1. Create a project at supabase.com.
 2. **SQL Editor** -> paste `supabase/migrations/001_init.sql` -> Run. This creates `projects`, `diagrams`, `diagram_files` with RLS keyed on `auth.uid()`.
-3. **Project Settings -> API**: copy the Project URL and the `anon` public key into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-4. **Authentication -> URL Configuration**: set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs. (Add your Vercel URLs here later.)
-5. For quick testing you can turn off **Confirm email** under Authentication -> Providers -> Email.
+3. If the original schema is already installed, run `supabase/migrations/002_gcp_cloud_focus.sql` to enable Google Cloud project focus.
+4. **Project Settings -> API**: copy the Project URL and the `anon` public key into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+5. **Authentication -> URL Configuration**: set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs. (Add your Vercel URLs here later.)
+6. For quick testing you can turn off **Confirm email** under Authentication -> Providers -> Email.
 
 Sign-up stores first and last name in Supabase Auth user metadata (`first_name` and `last_name`); no profile table migration is needed.
 
@@ -81,10 +85,10 @@ All AI access goes through `AiDiagramProvider` (`src/lib/ai/provider.ts`). The U
 
 - **Create a new architecture**: project page -> modal -> Manual (blank or starter template) or AI assistant.
 - **Canvas**: drag components from the palette, drop inside a VPC/VNet/subnet/security boundary to group them (dragging a node into or out of a boundary re-parents it). Drag between the dots on two components to connect. The Inspector edits names, service type, properties, edge label/protocol/direction/speed. Backspace deletes. Edits autosave.
-- **AI chat**: describe requirements, attach files, iterate. If the AI only changes existing items, your layout is kept; if it adds items, the diagram is re-laid out automatically. "Auto-layout" re-runs it on demand.
+- **AI chat**: describe requirements, attach files, iterate. Gemini streams its response so complete groups, services and connections preview on the canvas as they are generated. If the AI only changes existing items, your layout is kept; if it adds items, the diagram is re-laid out automatically. "Auto-layout" re-runs it on demand.
 - **File ingestion**: CSV, DOCX, XLSX/XLS are parsed server-side to text; PNG/JPG go to Gemini as images. Output is validated with zod and repaired (duplicate ids, dangling edges, parent cycles) before it reaches the canvas.
 - **Live Motion**: toolbar switch. Animated dashes and pulses travel along each connector in its flow direction (both ways for bidirectional edges); global speed in the toolbar, per-edge speed and direction in the Inspector.
-- **Export**: Export menu -> PNG (whole diagram, up to 3x resolution, handles and pulses hidden) or PDF (title, project name, date and PDF metadata, page sized to the diagram).
+- **Export**: Export menu -> PNG (whole diagram, up to 3x resolution, editing handles hidden) or PDF (title, project name, date and PDF metadata, page sized to the diagram). Live Motion exports include static flow markers in the captured frame.
 
 ## Security notes
 
@@ -92,4 +96,4 @@ All AI access goes through `AiDiagramProvider` (`src/lib/ai/provider.ts`). The U
 - RLS on `projects`, `diagrams` and `diagram_files`; a diagram can only be inserted into a project the user owns.
 - Uploads: allow-listed extensions and MIME types, size/count limits on client and server, and magic-byte checks (a renamed `.exe` is rejected). Files are parsed in memory and never stored; only metadata is saved.
 - Prompt injection: extracted text is sanitised, wrapped in `<untrusted_document>` tags (any attempt to close the tag is stripped), the system prompt marks it as data only, and the model's output is schema-validated so it can only produce diagram JSON.
-- Not included yet: per-user rate limiting on `/api/ai/generate` (recommended before public launch, e.g. Upstash Ratelimit), and official AWS/Azure icon sets (the app uses category icons with provider badges, since the vendor icon licences should be reviewed before bundling them).
+- Not included yet: per-user rate limiting on `/api/ai/generate` (recommended before public launch, e.g. Upstash Ratelimit), and official provider icon packs (the app uses service-specific category icons with provider badges).

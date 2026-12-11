@@ -20,7 +20,7 @@ export function ProjectsTable({ initial }: { initial: ProjectRow[] }) {
   const weekAgo = Date.now() - 7 * 86400_000;
   const shown = projects.filter((p) => (tab === 'all' || (tab === 'recent' ? new Date(p.updated_at).getTime() > weekAgo : p.cloud_focus === tab)) && `${p.name} ${p.description}`.toLowerCase().includes(query.toLowerCase()));
 
-  const tabs: ['all' | 'recent' | CloudFocus, string][] = [['all', 'All'], ['recent', 'Recents'], ['aws', 'AWS'], ['azure', 'Azure'], ['multi', 'Multi-cloud']];
+  const tabs: ['all' | 'recent' | CloudFocus, string][] = [['all', 'All'], ['recent', 'Recents'], ['aws', 'AWS'], ['azure', 'Azure'], ['gcp', 'Google Cloud'], ['multi', 'Multi-cloud']];
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -126,8 +126,8 @@ function ProjectForm({ existing, onClose, onSaved }: { existing?: ProjectRow; on
         <div><label className="label" htmlFor="pname">Project name</label><input id="pname" className="input" required maxLength={120} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer portal migration" /></div>
         <fieldset>
           <legend className="label">Cloud focus</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {(['aws', 'azure', 'multi'] as const).map((c) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(['aws', 'azure', 'gcp', 'multi'] as const).map((c) => (
               <label key={c} className={`cursor-pointer rounded-md border px-3 py-2 text-center text-sm ${cloud === c ? 'border-cobalt bg-cobalt-soft font-medium text-cobalt' : 'border-line hover:bg-slate-50'}`}>
                 <input type="radio" name="cloud" className="sr-only" checked={cloud === c} onChange={() => setCloud(c)} />{FOCUS_LABEL[c]}
               </label>

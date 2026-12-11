@@ -18,7 +18,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { data: diagrams } = await supabase.from('diagrams').select('id,title,mode,updated_at').eq('project_id', id).order('updated_at', { ascending: false });
 
   return (
-    <AppShell email={user.email ?? ''}>
+    <AppShell email={user.email ?? ''} current="projects">
       <Link href="/dashboard" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft size={14} /> All projects</Link>
       <div className="mb-6">
         <div className="flex items-center gap-3">

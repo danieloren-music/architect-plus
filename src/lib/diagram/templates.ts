@@ -55,6 +55,32 @@ const azure: DiagramData = {
   assumptions: [],
 };
 
+const gcp: DiagramData = {
+  groups: [
+    { id: 'region', label: 'us-central1', groupType: 'region', parentId: null },
+    { id: 'vpc', label: 'Production VPC', groupType: 'vpc', parentId: 'region' },
+    { id: 'sn-app', label: 'Application subnet', groupType: 'subnet', parentId: 'vpc' },
+    { id: 'sn-data', label: 'Data subnet', groupType: 'subnet', parentId: 'vpc' },
+  ],
+  nodes: [
+    { id: 'users', label: 'Customers', kind: 'gen-users', parentId: null },
+    { id: 'armor', label: 'Edge protection', kind: 'gcp-cloud-armor', parentId: 'region' },
+    { id: 'lb', label: 'HTTPS load balancer', kind: 'gcp-cloud-load-balancing', parentId: 'region' },
+    { id: 'gke', label: 'Application workloads', kind: 'gcp-gke', parentId: 'sn-app' },
+    { id: 'sql', label: 'Managed database', kind: 'gcp-cloud-sql', parentId: 'sn-data' },
+    { id: 'monitor', label: 'Observability', kind: 'gcp-cloud-monitoring', parentId: 'region' },
+  ],
+  edges: [
+    { id: 'e1', source: 'users', target: 'armor', label: 'HTTPS', protocol: '443', direction: 'forward' },
+    { id: 'e2', source: 'armor', target: 'lb', label: 'Filtered traffic', direction: 'forward' },
+    { id: 'e3', source: 'lb', target: 'gke', label: 'HTTPS', protocol: '443', direction: 'forward' },
+    { id: 'e4', source: 'gke', target: 'sql', label: 'SQL', direction: 'both' },
+    { id: 'e5', source: 'gke', target: 'monitor', label: 'Telemetry', direction: 'forward' },
+  ],
+  notes: [],
+  assumptions: [],
+};
+
 const hybrid: DiagramData = {
   groups: [
     { id: 'dc', label: 'On-premises data center', groupType: 'onprem', parentId: null },
@@ -84,5 +110,6 @@ export const TEMPLATES: Template[] = [
   { key: 'blank', label: 'Blank canvas', description: 'Start from nothing.', data: emptyDiagram() },
   { key: 'aws-3tier', label: 'AWS three-tier web app', description: 'CloudFront, ALB, EC2, RDS in a VPC.', data: aws },
   { key: 'azure-web', label: 'Azure web app', description: 'Front Door, App Service, SQL, Key Vault.', data: azure },
+  { key: 'gcp-web', label: 'Google Cloud web platform', description: 'Cloud Armor, load balancing, GKE, Cloud SQL and Monitoring.', data: gcp },
   { key: 'hybrid', label: 'Hybrid connectivity', description: 'On-premises linked to AWS and Azure.', data: hybrid },
 ];

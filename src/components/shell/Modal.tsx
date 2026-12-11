@@ -22,7 +22,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   );
 }
 
-export const FOCUS_LABEL = { aws: 'AWS', azure: 'Azure', multi: 'Multi-cloud' } as const;
+export const FOCUS_LABEL = { aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud', multi: 'Multi-cloud' } as const;
 
 export function timeAgo(iso: string) {
   const s = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));

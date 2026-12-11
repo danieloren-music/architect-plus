@@ -7,7 +7,7 @@ import type { ChatMessage } from '@/lib/diagram/schema';
 
 const SUGGESTIONS = [
   'Design a highly available three-tier web app on AWS with a private database.',
-  'Hub-and-spoke network in Azure connected to our on-premises data center over ExpressRoute.',
+  'Build a secure Google Cloud platform with GKE, Cloud SQL, Cloud Armor and Cloud Monitoring.',
   'Event-driven order pipeline with queues, functions and a data warehouse.',
 ];
 

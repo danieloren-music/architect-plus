@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-export const PROVIDERS = ['aws', 'azure', 'generic', 'onprem'] as const;
+export const PROVIDERS = ['aws', 'azure', 'gcp', 'generic', 'onprem'] as const;
 export const GROUP_TYPES = ['account', 'region', 'vpc', 'vnet', 'subnet', 'security', 'onprem', 'generic'] as const;
 export type GroupType = (typeof GROUP_TYPES)[number];
-export type CloudFocus = 'aws' | 'azure' | 'multi';
+export type CloudFocus = 'aws' | 'azure' | 'gcp' | 'multi';
 
 const id = z.string().min(1).max(64).regex(/^[A-Za-z0-9_\-:.]+$/, 'ids may only contain letters, digits and _-:.');
 const pos = z.object({ x: z.number().finite(), y: z.number().finite() });

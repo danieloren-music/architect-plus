@@ -14,7 +14,7 @@ export default async function DashboardPage() {
     .order('updated_at', { ascending: false });
 
   return (
-    <AppShell email={user.email ?? ''}>
+    <AppShell email={user.email ?? ''} current="projects">
       <ProjectsTable initial={(data ?? []) as ProjectRow[]} />
     </AppShell>
   );

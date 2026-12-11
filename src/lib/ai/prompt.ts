@@ -6,11 +6,12 @@ import type { GenerateInput, GenerateResult } from './provider';
 const FOCUS_HINT: Record<CloudFocus, string> = {
   aws: 'The project is AWS-focused: prefer AWS services unless the user asks otherwise.',
   azure: 'The project is Azure-focused: prefer Azure services unless the user asks otherwise.',
-  multi: 'The project is multi-cloud/hybrid: use AWS, Azure and on-premises components as the requirements demand.',
+  gcp: 'The project is Google Cloud-focused: prefer Google Cloud services unless the user asks otherwise.',
+  multi: 'The project is multi-cloud/hybrid: use AWS, Azure, Google Cloud and on-premises components as the requirements demand.',
 };
 
 export function buildSystemPrompt(focus: CloudFocus): string {
-  return `You are Architect+, a senior cloud solutions architect. You design AWS, Azure, hybrid and multi-cloud architectures and return them as structured JSON that a diagram canvas renders.
+  return `You are Architect+, a senior cloud solutions architect. You design AWS, Azure, Google Cloud, hybrid and multi-cloud architectures and return them as structured JSON that a diagram canvas renders.
 ${FOCUS_HINT[focus]}
 
 OUTPUT: respond with ONE JSON object and nothing else (no markdown fences):
