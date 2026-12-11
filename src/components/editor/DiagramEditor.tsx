@@ -20,6 +20,7 @@ import { Inspector } from './Inspector';
 import { CloudNode, GroupNode } from './nodes';
 import { DRAG_MIME, Palette, type PaletteItem } from './Palette';
 import { downloadPdf, downloadPng } from './export';
+import { downloadGif } from './exportGif';
 
 const nodeTypes = { cloud: CloudNode, group: GroupNode };
 const edgeTypes = { flow: FlowEdge };
@@ -102,7 +103,7 @@ function Editor({ diagram, project }: Props) {
   const [right, setRight] = useState<'assistant' | 'properties'>(diagram.mode === 'ai' ? 'assistant' : 'properties');
   const [rightOpen, setRightOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState<null | 'png' | 'pdf'>(null);
+  const [exporting, setExporting] = useState<null | 'png' | 'pdf' | 'gif'>(null);
   const [menu, setMenu] = useState(false);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
   const lastSaved = useRef('');
@@ -370,13 +371,14 @@ function Editor({ diagram, project }: Props) {
   }
 
   /* ---------- export ---------- */
-  async function doExport(kind: 'png' | 'pdf') {
+  async function doExport(kind: 'png' | 'pdf' | 'gif') {
     setMenu(false);
     if (!nodes.length) return toast.info('Add something to the canvas before exporting.');
     setExporting(kind);
     try {
       const bounds = rf.getNodesBounds(rf.getNodes());
-      if (kind === 'png') await downloadPng(bounds, title, motionOn);
+      if (kind === 'gif') await downloadGif(bounds, title, speed, edges);
+      else if (kind === 'png') await downloadPng(bounds, title, motionOn);
       else await downloadPdf(bounds, title, project.name, motionOn);
     } catch {
       toast.error('Export failed. Try again, or reduce the diagram size.');
@@ -435,6 +437,9 @@ function Editor({ diagram, project }: Props) {
               <div role="menu" className="absolute right-0 z-30 mt-1 w-48 overflow-hidden rounded-md border border-line bg-white py-1 shadow-lg">
                 <button role="menuitem" className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50" onClick={() => doExport('png')}>Download PNG</button>
                 <button role="menuitem" className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50" onClick={() => doExport('pdf')}>Download PDF</button>
+                <button role="menuitem" className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" disabled={!motionOn} onClick={() => doExport('gif')}>
+                  Download GIF{!motionOn && <span className="block text-xs text-muted">Turn on Live Motion first</span>}
+                </button>
               </div>
             )}
           </div>

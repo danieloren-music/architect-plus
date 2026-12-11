@@ -2,8 +2,8 @@ import { toPng } from 'html-to-image';
 
 export interface ExportBounds { x: number; y: number; width: number; height: number }
 
-const PAD = 60;
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'architecture';
+export const PAD = 60;
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'architecture';
 
 /** Renders the whole diagram (not just the visible viewport) to a PNG data URL. */
 export async function renderDiagramPng(bounds: ExportBounds, motionOn = false) {
@@ -59,7 +59,7 @@ export async function renderDiagramPng(bounds: ExportBounds, motionOn = false) {
   }
 }
 
-function download(href: string, filename: string) {
+export function download(href: string, filename: string) {
   const a = document.createElement('a');
   a.href = href;
   a.download = filename;

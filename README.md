@@ -89,7 +89,7 @@ All AI access goes through `AiDiagramProvider` (`src/lib/ai/provider.ts`). The U
 - **AI chat**: describe requirements, attach files, iterate. Gemini streams its response so complete groups, services and connections preview on the canvas as they are generated. If the AI only changes existing items, your layout is kept; if it adds items, the diagram is re-laid out automatically. "Auto-layout" re-runs it on demand.
 - **File ingestion**: CSV, DOCX, XLSX/XLS are parsed server-side to text; PNG/JPG go to Gemini as images. Output is validated with zod and repaired (duplicate ids, dangling edges, parent cycles) before it reaches the canvas.
 - **Live Motion**: toolbar switch. Animated dashes and pulses travel along each connector in its flow direction (both ways for bidirectional edges); global speed in the toolbar, per-edge speed and direction in the Inspector.
-- **Export**: Export menu -> PNG (whole diagram, up to 3x resolution, editing handles hidden) or PDF (title, project name, date and PDF metadata, page sized to the diagram). Live Motion exports include static flow markers in the captured frame.
+- **Export**: Export menu -> PNG (whole diagram, up to 3x resolution, editing handles hidden) or PDF (title, project name, date and PDF metadata, page sized to the diagram). Live Motion PNG/PDF exports include static flow markers in the captured frame. With Live Motion on, GIF downloads a looping animation at the selected speed (longest side up to 1600 px).
 
 ## Security notes
 

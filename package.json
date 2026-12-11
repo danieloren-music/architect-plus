@@ -15,6 +15,7 @@
     "@supabase/supabase-js": "^2.49.0",
     "@xyflow/react": "^12.4.0",
     "clsx": "^2.1.1",
+    "gifenc": "1.0.3",
     "html-to-image": "1.11.11",
     "jspdf": "^3.0.0",
     "lucide-react": "^0.468.0",
