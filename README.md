@@ -22,7 +22,8 @@ src/components/shell/                app shell, modal, projects table, project v
 src/lib/ai/                          provider.ts (interface), gemini.ts, bedrock.ts, prompt.ts, index.ts (factory)
 src/lib/files/                       constraints.ts (shared limits), parse.ts (CSV, DOCX, XLSX/XLS, images)
 src/lib/diagram/                     zod schema, normalize, auto-layout, React Flow conversion, templates
-src/lib/catalog.ts                   AWS / Azure / Google Cloud / on-prem service catalog used by palette and AI prompt
+src/lib/catalog.ts                   AWS / Azure / Google Cloud / on-prem service definitions used by palette and AI prompt
+src/lib/thesvg.ts                    live theSVG registry lookup for provider and service artwork
 ```
 
 ## 1. Run locally (VS Code)
@@ -84,7 +85,7 @@ All AI access goes through `AiDiagramProvider` (`src/lib/ai/provider.ts`). The U
 ## How the main features work
 
 - **Create a new architecture**: project page -> modal -> Manual (blank or starter template) or AI assistant.
-- **Canvas**: drag components from the palette, drop inside a VPC/VNet/subnet/security boundary to group them (dragging a node into or out of a boundary re-parents it). Drag between the dots on two components to connect. The Inspector edits names, service type, properties, edge label/protocol/direction/speed. Backspace deletes. Edits autosave.
+- **Canvas**: drag components from the palette, drop inside a VPC/VNet/subnet/security boundary to group them (dragging a node into or out of a boundary re-parents it). Drag between the dots on two components to connect. Provider/service artwork is resolved from the live theSVG registry; built-in category icons remain as a fallback. The Inspector edits names, service type, properties, edge label/protocol/direction/speed. Backspace deletes. Edits autosave.
 - **AI chat**: describe requirements, attach files, iterate. Gemini streams its response so complete groups, services and connections preview on the canvas as they are generated. If the AI only changes existing items, your layout is kept; if it adds items, the diagram is re-laid out automatically. "Auto-layout" re-runs it on demand.
 - **File ingestion**: CSV, DOCX, XLSX/XLS are parsed server-side to text; PNG/JPG go to Gemini as images. Output is validated with zod and repaired (duplicate ids, dangling edges, parent cycles) before it reaches the canvas.
 - **Live Motion**: toolbar switch. Animated dashes and pulses travel along each connector in its flow direction (both ways for bidirectional edges); global speed in the toolbar, per-edge speed and direction in the Inspector.
@@ -96,4 +97,4 @@ All AI access goes through `AiDiagramProvider` (`src/lib/ai/provider.ts`). The U
 - RLS on `projects`, `diagrams` and `diagram_files`; a diagram can only be inserted into a project the user owns.
 - Uploads: allow-listed extensions and MIME types, size/count limits on client and server, and magic-byte checks (a renamed `.exe` is rejected). Files are parsed in memory and never stored; only metadata is saved.
 - Prompt injection: extracted text is sanitised, wrapped in `<untrusted_document>` tags (any attempt to close the tag is stripped), the system prompt marks it as data only, and the model's output is schema-validated so it can only produce diagram JSON.
-- Not included yet: per-user rate limiting on `/api/ai/generate` (recommended before public launch, e.g. Upstash Ratelimit), and official provider icon packs (the app uses service-specific category icons with provider badges).
+- Not included yet: per-user rate limiting on `/api/ai/generate` (recommended before public launch, e.g. Upstash Ratelimit). theSVG provides icons only; local service definitions continue to drive architecture semantics, palette categories, and AI output.

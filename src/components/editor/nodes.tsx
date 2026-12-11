@@ -1,9 +1,11 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { Handle, NodeResizer, Position, type Node, type NodeProps } from '@xyflow/react';
 import { Activity, AppWindow, Box, Boxes, Building2, Cloud, Code2, Database, Globe, HardDrive, KeyRound, Layers, MapPin, Network, Server, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 import { GROUP_STYLE, getService, type Category, type Provider } from '@/lib/catalog';
 import type { CloudNodeData, GroupNodeData } from '@/lib/diagram/flow';
 import { NODE_W } from '@/lib/diagram/layout';
+import { getTheSvgIconUrl } from '@/lib/thesvg';
 import type { GroupType } from '@/lib/diagram/schema';
 
 export const CATEGORY_ICON: Record<Category, typeof Server> = {
@@ -40,11 +42,23 @@ const Handles = ({ iconCenter }: { iconCenter?: boolean }) => (
 export function CloudNode({ data, selected }: NodeProps<Node<CloudNodeData, 'cloud'>>) {
   const svc = getService(data.kind);
   const Icon = SERVICE_ICON[data.kind] ?? CATEGORY_ICON[svc.category];
+  const [iconUrl, setIconUrl] = useState<string | null>(null);
   const providerMark = { aws: 'AWS', azure: 'AZ', gcp: 'GCP', generic: 'GEN', onprem: 'ON' }[svc.provider];
+
+  useEffect(() => {
+    let active = true;
+    void getTheSvgIconUrl(data.kind, svc.label, svc.provider).then((url) => {
+      if (active) setIconUrl(url);
+    });
+    return () => { active = false; };
+  }, [data.kind, svc.label, svc.provider]);
+
   return (
     <div style={{ width: NODE_W }} className="diagram-node-enter flex flex-col items-center text-center" title={data.description}>
       <div className={`relative grid h-12 w-12 place-items-center rounded-lg text-white shadow-sm ${selected ? 'ring-2 ring-cobalt ring-offset-2' : ''}`} style={{ background: tileColor(svc.provider, svc.category) }}>
-        <Icon size={26} strokeWidth={1.6} />
+        {iconUrl
+          ? <img src={iconUrl} crossOrigin="anonymous" alt="" className="h-8 w-8 object-contain" onError={() => setIconUrl(null)} />
+          : <Icon size={26} strokeWidth={1.6} />}
         <span className="absolute -right-1.5 -top-1.5 rounded bg-white px-1 text-[7px] font-bold leading-3 text-slate-700 shadow">{providerMark}</span>
       </div>
       <div className="mt-1.5 line-clamp-2 w-full text-[12px] font-medium leading-tight">{data.label}</div>
