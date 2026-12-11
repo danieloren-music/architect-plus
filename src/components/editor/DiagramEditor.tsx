@@ -7,6 +7,7 @@ import { ArrowLeft, Bot, ChevronDown, Download, LayoutGrid, Loader2, Maximize, P
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/shell/Logo';
+import { ThemeToggle } from '@/components/theme/ThemeProvider';
 import { fromFlow, markersFor, sortNodesForFlow, toFlow, type FlowEdgeData } from '@/lib/diagram/flow';
 import { NODE_H, NODE_W, layoutDiagram, mergeOrLayout } from '@/lib/diagram/layout';
 import { normalizeDiagram, stripLayout } from '@/lib/diagram/normalize';
@@ -99,7 +100,7 @@ function Editor({ diagram, project }: Props) {
   const [speed, setSpeed] = useState(1);
   const [showPalette, setShowPalette] = useState(diagram.mode === 'manual');
   const [right, setRight] = useState<'assistant' | 'properties'>(diagram.mode === 'ai' ? 'assistant' : 'properties');
-  const [rightOpen, setRightOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState<null | 'png' | 'pdf'>(null);
   const [menu, setMenu] = useState(false);
@@ -386,7 +387,19 @@ function Editor({ diagram, project }: Props) {
 
   const motion = useMemo(() => ({ on: motionOn, speed }), [motionOn, speed]);
   const selectedId = selectedNode?.id ?? selectedEdge?.id;
-  useEffect(() => { if (selectedId) { setRight('properties'); setRightOpen(true); } }, [selectedId]);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const syncPanel = () => setRightOpen(desktop.matches);
+    syncPanel();
+    desktop.addEventListener('change', syncPanel);
+    return () => desktop.removeEventListener('change', syncPanel);
+  }, []);
+  useEffect(() => {
+    if (selectedId) {
+      setRight('properties');
+      if (window.matchMedia('(min-width: 1024px)').matches) setRightOpen(true);
+    }
+  }, [selectedId]);
 
   const rightTab = (key: 'assistant' | 'properties', Icon: typeof Bot, label: string) => (
     <button onClick={() => setRight(key)} className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium ${right === key ? 'border-b-2 border-cobalt text-cobalt' : 'text-muted hover:text-ink'}`}><Icon size={15} /> {label}</button>
@@ -404,6 +417,7 @@ function Editor({ diagram, project }: Props) {
         <span className="text-xs text-muted" aria-live="polite">{saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved' : 'Saved'}</span>
 
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
           <button onClick={() => setMotionOn((v) => !v)} role="switch" aria-checked={motionOn} className={`btn ${motionOn ? '!border-cobalt !bg-cobalt-soft !text-cobalt' : ''}`}>
             <Zap size={15} /> Live Motion
             <span className={`relative h-4 w-7 rounded-full transition-colors ${motionOn ? 'bg-cobalt' : 'bg-slate-300'}`}><span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${motionOn ? 'left-3.5' : 'left-0.5'}`} /></span>
@@ -470,7 +484,7 @@ function Editor({ diagram, project }: Props) {
         </div>
 
         {rightOpen && (
-          <aside className="absolute inset-y-0 right-0 z-20 flex w-[min(90vw,380px)] shrink-0 flex-col border-l border-line bg-white shadow-xl lg:static lg:z-auto lg:w-[380px] lg:shadow-none">
+          <aside className="absolute inset-x-0 bottom-0 z-20 flex h-[min(45vh,380px)] w-full flex-col border-t border-line bg-white shadow-xl lg:static lg:z-auto lg:h-auto lg:w-[380px] lg:shrink-0 lg:border-l lg:border-t-0 lg:shadow-none">
             <div className="flex border-b border-line">{rightTab('assistant', Bot, 'Assistant')}{rightTab('properties', SlidersHorizontal, 'Properties')}</div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {right === 'assistant'

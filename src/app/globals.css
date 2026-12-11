@@ -2,6 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --ink: 15 23 42;
+  --muted: 71 85 105;
+  --faint: 100 116 139;
+  --mist: 243 245 249;
+  --line: 219 225 234;
+  --cobalt: 35 71 197;
+  --cobalt-dark: 27 55 153;
+  --cobalt-soft: 232 237 251;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-muted: #f1f5f9;
+}
+
+.dark {
+  color-scheme: dark;
+  --ink: 241 245 249;
+  --muted: 203 213 225;
+  --faint: 148 163 184;
+  --mist: 11 17 32;
+  --line: 51 65 85;
+  --cobalt: 147 170 255;
+  --cobalt-dark: 115 143 255;
+  --cobalt-soft: 30 42 82;
+  --surface: #111827;
+  --surface-subtle: #0f172a;
+  --surface-muted: #1e293b;
+}
+
 body { @apply bg-mist font-sans text-ink antialiased; }
 :focus-visible { outline: 2px solid #2347C5; outline-offset: 2px; }
 
@@ -14,8 +44,70 @@ body { @apply bg-mist font-sans text-ink antialiased; }
   .label { @apply mb-1 block text-sm font-medium text-ink; }
 }
 
+.dark body {
+  background-color: rgb(var(--mist));
+  color: rgb(var(--ink));
+}
+.dark .bg-mist { background-color: rgb(var(--mist)); }
+.dark .text-ink { color: rgb(var(--ink)); }
+.dark .text-muted { color: rgb(var(--muted)); }
+.dark .text-faint { color: rgb(var(--faint)); }
+.dark .text-cobalt { color: rgb(var(--cobalt)); }
+.dark .border-line { border-color: rgb(var(--line)); }
+.dark .border-cobalt { border-color: rgb(var(--cobalt)); }
+.dark .bg-cobalt { background-color: #2347c5; }
+.dark .bg-cobalt-soft { background-color: rgb(var(--cobalt-soft)); }
+.dark .hover\:text-ink:hover { color: rgb(var(--ink)); }
+.dark .hover\:text-cobalt:hover { color: rgb(var(--cobalt)); }
+.dark .btn:not(.btn-primary):not(.btn-ghost) {
+  border-color: rgb(var(--line));
+  background-color: var(--surface);
+  color: rgb(var(--ink));
+}
+.dark .btn-primary {
+  border-color: #2347c5;
+  background-color: #2347c5;
+  color: #ffffff;
+}
+.dark .btn-primary:hover { background-color: #1b3799; }
+.dark .input {
+  border-color: rgb(var(--line));
+  background-color: var(--surface);
+  color: rgb(var(--ink));
+}
+.dark .input::placeholder { color: rgb(var(--faint)); }
+.dark .bg-white,
+.dark .bg-white\/60 { background-color: var(--surface); }
+.dark .bg-slate-50,
+.dark .bg-slate-50\/60,
+.dark .bg-slate-50\/70 { background-color: var(--surface-subtle); }
+.dark .bg-slate-100 { background-color: var(--surface-muted); }
+.dark .bg-slate-200\/60 { background-color: rgb(51 65 85 / 60%); }
+.dark .bg-slate-300 { background-color: #475569; }
+.dark .text-slate-700 { color: #cbd5e1; }
+.dark .text-slate-800 { color: #e2e8f0; }
+.dark .border-slate-200 { border-color: #334155; }
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-50\/70:hover { background-color: var(--surface-subtle); }
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-200:hover { background-color: var(--surface-muted); }
+.dark .hover\:bg-cobalt-soft\/40:hover { background-color: rgb(var(--cobalt-soft) / 40%); }
+.dark .bg-red-50 { background-color: #3b1820; }
+.dark .border-red-200 { border-color: #7f1d2d; }
+.dark .text-red-700,
+.dark .text-red-800 { color: #fca5a5; }
+
 /* Canvas */
 .react-flow { --xy-background-color: #F8FAFC; }
+.dark .react-flow { --xy-background-color: #0f172a; }
+.dark .react-flow__background pattern circle { fill: #334155 !important; }
+.dark .react-flow__controls,
+.dark .react-flow__controls-button,
+.dark .react-flow__minimap { background-color: var(--surface); border-color: #334155; }
+.dark .react-flow__controls-button { fill: #cbd5e1; }
+.dark .react-flow__controls-button:hover { background-color: var(--surface-muted); }
+.dark .react-flow__minimap-mask { fill: rgb(2 6 23 / 60%); }
+.dark .react-flow__attribution a { color: #94a3b8; }
 .react-flow__handle { width: 9px !important; height: 9px !important; background: #2347C5 !important; border: 2px solid #fff !important; opacity: 0; transition: opacity .12s; }
 .react-flow__node:hover .react-flow__handle, .react-flow__node.selected .react-flow__handle, .react-flow.connecting .react-flow__handle { opacity: 1; }
 .react-flow__edge.selected .react-flow__edge-path { stroke: #2347C5 !important; }

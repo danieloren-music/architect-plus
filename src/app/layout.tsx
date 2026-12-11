@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Schibsted_Grotesk } from 'next/font/google';
-import { Toaster } from 'sonner';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import '@xyflow/react/dist/style.css';
 import './globals.css';
 
@@ -10,15 +10,14 @@ const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variabl
 export const metadata: Metadata = {
   title: 'Architect+',
   description: 'Design, inspect, animate and export AWS, Azure, Google Cloud and hybrid architecture diagrams.',
-  icons: { icon: '/arc-plus-logo.jpeg' },
+  icons: { icon: '/arc-logo-noback.png' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
-        {children}
-        <Toaster position="bottom-right" richColors closeButton />
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

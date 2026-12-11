@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Cloud, FolderKanban, LayoutTemplate, LogOut } from 'lucide-react';
 import { Logo } from './Logo';
+import { ThemeToggle } from '@/components/theme/ThemeProvider';
 
 type Section = 'projects' | 'templates' | 'catalog';
 
@@ -20,6 +21,7 @@ export function AppShell({ email, children, current = 'projects' }: { email: str
           </Link>
         );
       })}
+      {mobile && <ThemeToggle className="ml-auto" />}
     </nav>
   );
   const signOut = (
@@ -33,7 +35,10 @@ export function AppShell({ email, children, current = 'projects' }: { email: str
         <div className="px-5 py-4"><Link href="/dashboard"><Logo /></Link></div>
         {nav()}
         <div className="mt-auto border-t border-line p-3 text-sm">
-          <p className="truncate px-3 pb-2 text-muted">{email}</p>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="truncate px-3 text-muted">{email}</p>
+            <ThemeToggle />
+          </div>
           {signOut}
         </div>
       </aside>

@@ -3,6 +3,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/shell/Logo';
+import { ThemeToggle } from '@/components/theme/ThemeProvider';
 import { createClient } from '@/lib/supabase/client';
 
 function LoginForm() {
@@ -52,7 +53,7 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="w-full max-w-lg rounded-2xl border border-line bg-white p-9 shadow-md sm:p-11">
-      <Logo size={30} />
+      <Logo size={30} variant="white" />
       <h1 className="mt-8 text-2xl font-semibold">{mode === 'signin' ? 'Sign in to your workspace' : 'Create your account'}</h1>
       <p className="mt-2 text-base text-muted">Design AWS, Azure, Google Cloud and hybrid architectures, then export them for review.</p>
       {params.get('error') && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">That confirmation link expired. Sign in or request a new one.</p>}
@@ -76,7 +77,8 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-screen place-items-center px-4">
+    <main className="relative grid min-h-screen place-items-center px-4">
+      <ThemeToggle className="absolute right-4 top-4" />
       <Suspense><LoginForm /></Suspense>
     </main>
   );
